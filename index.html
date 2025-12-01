@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Genética Master - Suite Educativa</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .slide-up { animation: slideUp 0.3s ease-out forwards; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Estilos para las cartas giratorias del modo estudio */
+        .perspective-1000 { perspective: 1000px; }
+        .transform-style-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-200 min-h-screen relative overflow-x-hidden selection:bg-blue-500 selection:text-white">
+
+    <!-- Fondo Decorativo -->
+    <div class="fixed inset-0 pointer-events-none">
+        <div class="absolute top-0 left-0 w-full h-full bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-800 via-slate-900 to-black opacity-80"></div>
+        <div class="absolute top-[-10%] right-[-10%] w-96 h-96 bg-blue-600/20 rounded-full blur-3xl"></div>
+        <div class="absolute bottom-[-10%] left-[-10%] w-96 h-96 bg-purple-600/20 rounded-full blur-3xl"></div>
+    </div>
+
+    <!-- Navegación Superior -->
+    <nav class="relative z-20 w-full p-4 flex justify-between items-center bg-slate-900/50 backdrop-blur-md border-b border-slate-700">
+        <div class="flex items-center gap-2 cursor-pointer" onclick="renderDashboard()">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-blue-500"><path d="M2 15c6.667-6 13.333 0 20-6"/><path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993"/><path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"/><path d="M17 6l-2.5-2.5"/><path d="M14 8l-1-1"/><path d="M7 18l2.5 2.5"/><path d="M3.5 14.5l.5.5"/><path d="M20 9l.5.5"/><path d="M6.5 12.5l1 1"/><path d="M16.5 10.5l1 1"/><path d="M10 16l1.5 1.5"/></svg>
+            <span class="font-bold text-white text-lg hidden md:block">Genética Master</span>
+        </div>
+        <div class="flex gap-4 text-sm font-medium">
+            <button onclick="renderStudy()" class="hover:text-blue-400 transition-colors">Estudiar</button>
+            <button onclick="renderPunnett()" class="hover:text-blue-400 transition-colors">Calculadora</button>
+            <button onclick="renderQuizStart()" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-1.5 rounded-full transition-colors">Quiz</button>
+        </div>
+    </nav>
+
+    <!-- Contenedor Principal -->
+    <div id="app" class="relative z-10 flex-grow flex flex-col items-center p-4 min-h-[calc(100vh-80px)]">
+        <!-- El contenido dinámico va aquí -->
+    </div>
+
+    <script>
+        // --- DATOS ---
+        const studyCards = [
+            { term: "Genotipo", def: "La información genética invisible (ADN) que posee un organismo (Ej: Aa, BB)." },
+            { term: "Fenotipo", def: "Las características físicas visibles resultado del genotipo + ambiente (Ej: Ojos azules)." },
+            { term: "Alelo Dominante", def: "Se expresa siempre que está presente. Se representa con Mayúscula (A)." },
+            { term: "Alelo Recesivo", def: "Solo se expresa si no hay un dominante. Se representa con minúscula (a)." },
+            { term: "Homocigoto", def: "Dos alelos iguales para un gen (AA o aa). También llamado 'Puro'." },
+            { term: "Heterocigoto", def: "Dos alelos diferentes para un gen (Aa). También llamado 'Híbrido'." }
+        ];
+
+        const questions = [
+            { question: "¿Cómo se denominan las distintas formas alternativas o variantes que puede presentar un mismo gen?", options: ["Cromosomas", "Alelos", "Gametos", "Fenotipos"], correctAnswer: 1, explanation: "Los alelos son las variaciones de un gen." },
+            { question: "Si cruzamos dos individuos heterocigotos (Aa x Aa), ¿cuál es la probabilidad de obtener descendencia con fenotipo recesivo (aa)?", options: ["100% (4/4)", "50% (2/4)", "25% (1/4)", "75% (3/4)"], correctAnswer: 2, explanation: "Según el cuadro de Punnett, al cruzar dos híbridos (Aa), solo 1 de cada 4 descendientes será homocigoto recesivo." },
+            { question: "¿Qué ocurre en la 'Codominancia'?", options: ["El alelo dominante oculta al recesivo", "Ambos alelos se expresan simultáneamente", "Los alelos se mezclan", "El gen desaparece"], correctAnswer: 1, explanation: "En la codominancia, ambos alelos tienen la misma fuerza." },
+            { question: "¿Proceso de copiar ADN a ARNm?", options: ["Traducción", "Replicación", "Transcripción", "Mutación"], correctAnswer: 2, explanation: "La transcripción es el primer paso de la expresión génica." },
+            { question: "Individuo con alelos diferentes (Aa) es:", options: ["Homocigoto dominante", "Heterocigoto", "Homocigoto recesivo", "Hemicigoto"], correctAnswer: 1, explanation: "Heterocigoto (o híbrido) significa alelos distintos." },
+            { question: "Cromosomas en célula humana:", options: ["23", "46", "92", "21"], correctAnswer: 1, explanation: "23 pares = 46 cromosomas." },
+            { question: "Dogma Central:", options: ["Prot->ARN->ADN", "ADN->ARN->Proteína", "ARN->ADN->Prot", "ADN->Prot->ARN"], correctAnswer: 1, explanation: "ADN se transcribe a ARN, que se traduce a Proteína." },
+            { question: "¿Qué es el fenotipo?", options: ["ADN", "Todos los genes", "Expresión física visible", "Mutación"], correctAnswer: 2, explanation: "Características observables." },
+            { question: "¿Quién transporta aminoácidos?", options: ["ARNm", "ARNr", "ARNt", "ADNmt"], correctAnswer: 2, explanation: "El ARNt (transferencia)." },
+            { question: "Ley donde los alelos se separan:", options: ["Segregación", "Uniformidad", "Distribución Indep.", "Gravedad"], correctAnswer: 0, explanation: "1ra Ley de Mendel: Segregación." }
+        ];
+
+        // --- ESTADO ---
+        let quizState = { currentQ: 0, score: 0, isAnswered: false };
+        const app = document.getElementById('app');
+
+        // --- ICONOS SVG ---
+        const icons = {
+            calc: `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-purple-400 mb-4"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/><path d="m16 13-4 4"/><path d="m16 17-4-4"/></svg>`,
+            book: `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-emerald-400 mb-4"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`,
+            game: `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-blue-400 mb-4"><path d="M6 12h12"/><path d="M12 6v12"/><circle cx="12" cy="12" r="10"/></svg>`,
+            check: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>`,
+            x: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`
+        };
+
+        // --- VISTAS ---
+
+        function renderDashboard() {
+            app.innerHTML = `
+                <div class="flex flex-col items-center justify-center h-full fade-in w-full max-w-4xl mt-10">
+                    <h1 class="text-4xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500 mb-2">Genética Master</h1>
+                    <p class="text-slate-400 mb-10 text-center">Suite Educativa - Fe y Alegría 17</p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 w-full px-4">
+                        <!-- Tarjeta Estudio -->
+                        <div onclick="renderStudy()" class="group bg-slate-800/80 p-6 rounded-2xl border border-slate-700 hover:border-emerald-500/50 hover:bg-slate-800 transition-all cursor-pointer text-center shadow-lg hover:shadow-emerald-900/20 hover:-translate-y-1">
+                            <div class="flex justify-center group-hover:scale-110 transition-transform">${icons.book}</div>
+                            <h3 class="text-xl font-bold text-white mb-2">Modo Estudio</h3>
+                            <p class="text-sm text-slate-400">Repasa conceptos clave con tarjetas interactivas antes de jugar.</p>
+                        </div>
+
+                        <!-- Tarjeta Calculadora -->
+                        <div onclick="renderPunnett()" class="group bg-slate-800/80 p-6 rounded-2xl border border-slate-700 hover:border-purple-500/50 hover:bg-slate-800 transition-all cursor-pointer text-center shadow-lg hover:shadow-purple-900/20 hover:-translate-y-1">
+                            <div class="flex justify-center group-hover:scale-110 transition-transform">${icons.calc}</div>
+                            <h3 class="text-xl font-bold text-white mb-2">Calculadora Punnett</h3>
+                            <p class="text-sm text-slate-400">Genera cruces genéticos y probabilidades automáticamente.</p>
+                        </div>
+
+                        <!-- Tarjeta Quiz -->
+                        <div onclick="renderQuizStart()" class="group bg-slate-800/80 p-6 rounded-2xl border border-slate-700 hover:border-blue-500/50 hover:bg-slate-800 transition-all cursor-pointer text-center shadow-lg hover:shadow-blue-900/20 hover:-translate-y-1">
+                            <div class="flex justify-center group-hover:scale-110 transition-transform">${icons.game}</div>
+                            <h3 class="text-xl font-bold text-white mb-2">Quiz Trivia</h3>
+                            <p class="text-sm text-slate-400">Ponte a prueba con 10 preguntas de nivel secundaria.</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- LOGICA PUNNETT ---
+        function renderPunnett() {
+            app.innerHTML = `
+                <div class="fade-in w-full max-w-lg mt-8">
+                    <button onclick="renderDashboard()" class="text-slate-400 hover:text-white mb-4 flex items-center gap-1">← Volver</button>
+                    <div class="bg-slate-800 p-8 rounded-2xl border border-slate-700 shadow-2xl">
+                        <h2 class="text-2xl font-bold text-white mb-6 flex items-center gap-2">
+                             Calculadora de Cruces
+                        </h2>
+                        
+                        <div class="grid grid-cols-2 gap-4 mb-6">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-400 mb-1">Padre 1 (Ej: Aa)</label>
+                                <!-- Eliminada la clase 'uppercase' para permitir 'Aa' -->
+                                <input type="text" id="parent1" maxlength="2" class="w-full bg-slate-900 border border-slate-600 rounded-lg p-3 text-white text-center text-xl tracking-widest focus:border-purple-500 outline-none placeholder-slate-600" placeholder="Aa" oninput="calculatePunnett()">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-400 mb-1">Padre 2 (Ej: aa)</label>
+                                <!-- Eliminada la clase 'uppercase' para permitir 'Aa' -->
+                                <input type="text" id="parent2" maxlength="2" class="w-full bg-slate-900 border border-slate-600 rounded-lg p-3 text-white text-center text-xl tracking-widest focus:border-purple-500 outline-none placeholder-slate-600" placeholder="aa" oninput="calculatePunnett()">
+                            </div>
+                        </div>
+
+                        <div id="punnett-grid" class="hidden flex-col items-center">
+                            <div class="grid grid-cols-3 gap-2 mb-6">
+                                <div class="w-16 h-16"></div> <!-- Corner vacio -->
+                                <div id="p2-g1" class="w-16 h-16 flex items-center justify-center bg-purple-900/30 rounded font-bold text-purple-300 border border-purple-500/30"></div>
+                                <div id="p2-g2" class="w-16 h-16 flex items-center justify-center bg-purple-900/30 rounded font-bold text-purple-300 border border-purple-500/30"></div>
+                                
+                                <div id="p1-g1" class="w-16 h-16 flex items-center justify-center bg-blue-900/30 rounded font-bold text-blue-300 border border-blue-500/30"></div>
+                                <div id="res-1" class="w-16 h-16 flex items-center justify-center bg-slate-700 rounded font-bold text-white text-lg animate-pulse"></div>
+                                <div id="res-2" class="w-16 h-16 flex items-center justify-center bg-slate-700 rounded font-bold text-white text-lg animate-pulse"></div>
+                                
+                                <div id="p1-g2" class="w-16 h-16 flex items-center justify-center bg-blue-900/30 rounded font-bold text-blue-300 border border-blue-500/30"></div>
+                                <div id="res-3" class="w-16 h-16 flex items-center justify-center bg-slate-700 rounded font-bold text-white text-lg animate-pulse"></div>
+                                <div id="res-4" class="w-16 h-16 flex items-center justify-center bg-slate-700 rounded font-bold text-white text-lg animate-pulse"></div>
+                            </div>
+                            
+                            <div class="bg-slate-900/50 p-4 rounded-lg w-full">
+                                <h4 class="text-sm font-bold text-slate-400 mb-2">Resultados Probables:</h4>
+                                <ul id="punnett-stats" class="text-sm space-y-1"></ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function calculatePunnett() {
+            const p1 = document.getElementById('parent1').value;
+            const p2 = document.getElementById('parent2').value;
+
+            if (p1.length < 2 || p2.length < 2) {
+                document.getElementById('punnett-grid').classList.add('hidden');
+                return;
+            }
+
+            document.getElementById('punnett-grid').classList.remove('hidden');
+            document.getElementById('punnett-grid').classList.add('flex');
+
+            // Headers
+            document.getElementById('p1-g1').innerText = p1[0];
+            document.getElementById('p1-g2').innerText = p1[1];
+            document.getElementById('p2-g1').innerText = p2[0];
+            document.getElementById('p2-g2').innerText = p2[1];
+
+            // Cruces
+            const r1 = sortGene(p1[0] + p2[0]);
+            const r2 = sortGene(p1[0] + p2[1]);
+            const r3 = sortGene(p1[1] + p2[0]);
+            const r4 = sortGene(p1[1] + p2[1]);
+
+            document.getElementById('res-1').innerText = r1;
+            document.getElementById('res-2').innerText = r2;
+            document.getElementById('res-3').innerText = r3;
+            document.getElementById('res-4').innerText = r4;
+
+            // Stats
+            const counts = {};
+            [r1, r2, r3, r4].forEach(g => counts[g] = (counts[g] || 0) + 1);
+            
+            let statsHtml = '';
+            for (const [gene, count] of Object.entries(counts)) {
+                statsHtml += `<li class="flex justify-between"><span>Genotipo <strong>${gene}</strong>:</span> <span class="text-emerald-400">${(count/4)*100}%</span></li>`;
+            }
+            document.getElementById('punnett-stats').innerHTML = statsHtml;
+        }
+
+        function sortGene(gene) {
+            // Pone la mayúscula primero (Aa no aA)
+            return gene.split('').sort().join('');
+        }
+
+
+        // --- LOGICA ESTUDIO ---
+        function renderStudy() {
+            app.innerHTML = `
+                <div class="fade-in w-full max-w-4xl mt-8 flex flex-col items-center">
+                    <div class="w-full flex justify-between items-center mb-6 px-4">
+                        <button onclick="renderDashboard()" class="text-slate-400 hover:text-white flex items-center gap-1">← Volver</button>
+                        <h2 class="text-2xl font-bold text-white">Tarjetas de Estudio</h2>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full px-4 pb-10">
+                        ${studyCards.map(card => `
+                            <!-- AHORA: onclick activa la rotación en la tarjeta interna -->
+                            <div class="h-48 w-full perspective-1000 cursor-pointer" onclick="this.firstElementChild.classList.toggle('rotate-y-180')">
+                                <div class="relative w-full h-full transition-all duration-500 transform-style-3d">
+                                    <!-- Frente -->
+                                    <div class="absolute inset-0 bg-slate-800 rounded-xl border border-slate-700 flex flex-col items-center justify-center p-4 backface-hidden shadow-lg">
+                                        <h3 class="text-xl font-bold text-emerald-400">${card.term}</h3>
+                                        <p class="text-xs text-slate-500 mt-2">(Haz click para ver)</p>
+                                    </div>
+                                    <!-- Atrás -->
+                                    <div class="absolute inset-0 bg-gradient-to-br from-emerald-600 to-teal-800 rounded-xl flex items-center justify-center p-4 rotate-y-180 backface-hidden shadow-lg">
+                                        <p class="text-white text-center font-medium">${card.def}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- LOGICA QUIZ (Mantenemos la anterior pero adaptada al router) ---
+        function renderQuizStart() {
+            app.innerHTML = `
+                <div class="flex flex-col items-center justify-center text-center fade-in max-w-lg w-full mt-10">
+                    <button onclick="renderDashboard()" class="absolute top-20 left-4 md:left-20 text-slate-400 hover:text-white mb-4">← Salir</button>
+                    <div class="bg-blue-600 p-4 rounded-full mb-6 shadow-lg shadow-blue-500/50 text-white">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 15c6.667-6 13.333 0 20-6"/><path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993"/><path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"/><path d="M17 6l-2.5-2.5"/><path d="M14 8l-1-1"/><path d="M7 18l2.5 2.5"/><path d="M3.5 14.5l.5.5"/><path d="M20 9l.5.5"/><path d="M6.5 12.5l1 1"/><path d="M16.5 10.5l1 1"/><path d="M10 16l1.5 1.5"/></svg>
+                    </div>
+                    <h1 class="text-3xl font-bold text-white mb-2">Modo Evaluación</h1>
+                    <p class="text-blue-200 mb-8">Demuestra lo que aprendiste en el modo estudio.</p>
+                    <button onclick="startQuiz()" class="px-8 py-3 bg-blue-600 hover:bg-blue-500 rounded-xl text-white font-bold transition-all flex items-center gap-2">
+                        Iniciar Prueba ➜
+                    </button>
+                </div>
+            `;
+        }
+
+        function startQuiz() {
+            quizState = { currentQ: 0, score: 0, isAnswered: false };
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const question = questions[quizState.currentQ];
+            const progress = ((quizState.currentQ + 1) / questions.length) * 100;
+
+            app.innerHTML = `
+                <div class="flex flex-col w-full max-w-3xl fade-in pb-20 mt-4">
+                    <div class="flex justify-between items-center mb-6">
+                        <span class="text-sm font-bold text-blue-400 bg-blue-900/30 px-3 py-1 rounded-full border border-blue-500/30">
+                            Pregunta ${quizState.currentQ + 1}/${questions.length}
+                        </span>
+                        <button onclick="renderDashboard()" class="text-slate-500 hover:text-white text-sm">Salir</button>
+                    </div>
+
+                    <div class="w-full bg-slate-800 h-2 rounded-full mb-8 overflow-hidden">
+                        <div class="bg-blue-500 h-full transition-all duration-500" style="width: ${progress}%"></div>
+                    </div>
+
+                    <div class="bg-slate-800 rounded-2xl p-6 md:p-8 shadow-2xl border border-slate-700 mb-6">
+                        <h2 class="text-xl md:text-2xl font-semibold text-white mb-8 leading-relaxed">
+                            ${question.question}
+                        </h2>
+                        <div class="grid grid-cols-1 gap-3">
+                            ${question.options.map((opt, i) => `
+                                <button onclick="handleAnswer(${i})" id="btn-${i}" class="w-full text-left p-4 rounded-xl border border-slate-600 bg-slate-700 text-slate-200 hover:bg-slate-600 transition-all flex justify-between items-center font-medium">
+                                    ${opt}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                    <div id="feedback-area" class="min-h-[100px]"></div>
+                </div>
+            `;
+        }
+
+        function handleAnswer(selectedIndex) {
+            if (quizState.isAnswered) return;
+            quizState.isAnswered = true;
+
+            const question = questions[quizState.currentQ];
+            const isCorrect = selectedIndex === question.correctAnswer;
+            
+            if (isCorrect) quizState.score++;
+
+            // Estilos
+            question.options.forEach((_, i) => {
+                const btn = document.getElementById(`btn-${i}`);
+                btn.disabled = true;
+                btn.classList.remove('hover:bg-slate-600', 'bg-slate-700', 'border-slate-600', 'text-slate-200');
+                if (i === question.correctAnswer) {
+                    btn.classList.add('bg-green-600/20', 'border-green-500', 'text-green-100');
+                    btn.innerHTML += icons.check;
+                } else if (i === selectedIndex && !isCorrect) {
+                    btn.classList.add('bg-red-600/20', 'border-red-500', 'text-red-100');
+                    btn.innerHTML += icons.x;
+                } else {
+                    btn.classList.add('opacity-50');
+                }
+            });
+
+            // Feedback
+            document.getElementById('feedback-area').innerHTML = `
+                <div class="slide-up flex flex-col md:flex-row justify-between items-center bg-slate-900/80 p-5 rounded-xl border border-slate-700 backdrop-blur-sm gap-4">
+                    <div class="flex-1 text-left w-full space-y-2">
+                        <p class="${isCorrect ? 'text-green-400' : 'text-red-400'} font-bold text-lg">${isCorrect ? '¡Correcto!' : '¡Incorrecto!'}</p>
+                        <p class="text-slate-300 text-sm bg-slate-800/50 p-2 rounded-lg">${question.explanation}</p>
+                    </div>
+                    <button onclick="nextQ()" class="px-8 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold transition-colors">
+                        ${quizState.currentQ === questions.length - 1 ? 'Ver Resultados' : 'Siguiente ➜'}
+                    </button>
+                </div>
+            `;
+        }
+
+        function nextQ() {
+            if (quizState.currentQ < questions.length - 1) {
+                quizState.currentQ++;
+                quizState.isAnswered = false;
+                renderQuestion();
+            } else {
+                renderResults();
+            }
+        }
+
+        function renderResults() {
+            const percentage = (quizState.score / questions.length) * 100;
+            app.innerHTML = `
+                <div class="flex flex-col items-center justify-center text-center fade-in w-full max-w-md mt-10">
+                    <div class="bg-slate-800 p-8 rounded-2xl border border-slate-700 shadow-2xl mb-8 w-full">
+                        <h2 class="text-3xl font-bold text-white mb-2">Resultados</h2>
+                        <div class="text-6xl font-black text-transparent bg-clip-text bg-gradient-to-b from-blue-400 to-indigo-500 mb-4">
+                            ${quizState.score}/${questions.length}
+                        </div>
+                        <p class="text-slate-400 mb-6">Nota: ${percentage}%</p>
+                        <div class="flex flex-col gap-3">
+                            <button onclick="startQuiz()" class="w-full py-3 bg-slate-700 hover:bg-slate-600 text-white rounded-lg font-bold">↺ Reintentar Quiz</button>
+                            <button onclick="renderDashboard()" class="w-full py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-bold">🏠 Volver al Inicio</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // INICIO
+        renderDashboard();
+
+    </script>
+</body>
+</html>
